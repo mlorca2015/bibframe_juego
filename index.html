@@ -71,8 +71,8 @@
     display: flex; flex-direction: column; gap: 14px;
   }
   #panel > * { flex-shrink: 0; }
-  #zona { flex: 1; position: relative; }
-  #grafo { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #zona { flex: 1; position: relative; display: flex; flex-direction: column; min-width: 0; }
+  #grafo { position: relative; flex: 1; min-height: 0; width: 100%; }
 
   .tarjeta { background: #111827; border: 1px solid var(--borde); border-radius: 12px; padding: 14px; }
 
@@ -147,32 +147,21 @@
   .texto { font-size: 14px; color: #cbd5e1; line-height: 1.55; }
   .texto b { color: #fff; }
 
-  /* La carretera: banda luminosa con tráfico de datos */
+  /* La carretera: autopista de datos en perspectiva, arriba de la página */
   #carretera {
-    position: absolute; left: 0; right: 0; top: 55%; height: 78px; display: none;
-    z-index: 5; overflow: hidden;
-    background:
-      repeating-linear-gradient(90deg, transparent 0 40px, rgba(251,191,36,.25) 40px 44px),
-      linear-gradient(90deg, #0b1120, #1e293b 40%, #1e293b 60%, #0b1120);
-    border-top: 3px solid #fbbf24; border-bottom: 3px solid #fbbf24;
-    box-shadow: 0 0 24px rgba(251,191,36,.35);
+    position: relative; flex: 0 0 auto; height: 190px; display: none;
+    overflow: hidden;
+    background: linear-gradient(180deg, #05070f, #0b1120 65%, #0f172a);
+    -webkit-mask-image: linear-gradient(180deg, #000 78%, transparent 100%);
+    mask-image: linear-gradient(180deg, #000 78%, transparent 100%);
   }
-  #carretera::before {
-    content: ""; position: absolute; top: 0; bottom: 0; width: 30%;
-    background: linear-gradient(90deg, transparent, rgba(251,191,36,.35), transparent);
-    animation: trafico 2.4s linear infinite;
-  }
-  @keyframes trafico { from { left: -30%; } to { left: 100%; } }
+  #carretera canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   #carretera .rotulo {
-    position: relative; z-index: 2; background: #0f172a; padding: 4px 16px; border-radius: 20px;
-    box-shadow: 0 0 12px rgba(251,191,36,.5); color: #fde68a; font-weight: 800; letter-spacing: 2px;
+    position: absolute; top: 6px; left: 50%; transform: translateX(-50%); z-index: 2;
+    background: rgba(15,23,42,.85); padding: 3px 14px; border-radius: 20px;
+    border: 1px solid rgba(251,191,36,.5); box-shadow: 0 0 12px rgba(251,191,36,.35);
+    color: #fde68a; font-weight: 800; font-size: 12px; letter-spacing: 2px; white-space: nowrap;
   }
-  #carretera .paquete {
-    position: absolute; top: 50%; width: 8px; height: 8px; border-radius: 50%;
-    background: #fbbf24; box-shadow: 0 0 10px #fbbf24; transform: translateY(-50%);
-    animation: viaje 3s linear infinite;
-  }
-  @keyframes viaje { from { left: -10px; opacity: 0; } 10% { opacity: 1; } 90% { opacity: 1; } to { left: 100%; opacity: 0; } }
 
   /* Overlay de escena: un libro abierto, estilo cómic */
   #overlay {
@@ -501,7 +490,8 @@
     .nintendo-titulo { font-size: 26px; }
     .portada-titulo { font-size: 30px; }
     .estanteria-visual .fila-estante { gap: 2px; }
-    .carretera .rotulo { font-size: 13px; letter-spacing: 1px; }
+    #carretera { height: 150px; }
+    #carretera .rotulo { font-size: 10px; letter-spacing: 1px; padding: 2px 10px; }
   }
 </style>
 </head>
@@ -527,13 +517,11 @@
 <main>
   <section id="panel"></section>
   <section id="zona">
-    <div id="grafo"></div>
     <div id="carretera">
+      <canvas id="lienzo-carretera"></canvas>
       <span class="rotulo">🌐 LA WEB DE DATOS</span>
-      <span class="paquete" style="top:25%; animation-delay:0s"></span>
-      <span class="paquete" style="top:75%; animation-delay:1s"></span>
-      <span class="paquete" style="top:50%; animation-delay:2s"></span>
     </div>
+    <div id="grafo"></div>
   </section>
 </main>
 
@@ -1120,7 +1108,8 @@ function retroceder() {
     document.body.classList.remove("universo");
     const r = $("resumen-flotante"); if (r) r.remove();
     const inf = $("info-nodo"); if (inf) inf.remove();
-    $("carretera").style.display = "none";
+    detenerCarretera();
+    if (red && red.setSize) red.setSize();
     escenaVinculos();
     return;
   }
@@ -1413,10 +1402,157 @@ function toggleResumen() {
   }
 }
 
+let animCarretera = null;
+
+function detenerCarretera() {
+  const c = $("carretera");
+  if (c) c.style.display = "none";
+  if (animCarretera) { cancelAnimationFrame(animCarretera); animCarretera = null; }
+}
+
+/* Carretera de frente, con perspectiva: los datos suben al horizonte y bajan hacia nosotros. */
+function iniciarCarretera() {
+  const c = $("carretera");
+  const cv = $("lienzo-carretera");
+  if (!c || !cv) return;
+  c.style.display = "block";
+  if (animCarretera) cancelAnimationFrame(animCarretera);
+  const ctx = cv.getContext("2d");
+  const Y_H = 38;         // línea del horizonte
+  const Z_MAX = 26;       // profundidad máxima
+  const MAX_HALF = 0.42;  // media anchura de la carretera al fondo (fracción del ancho)
+  let W = 0, H = 0, dpr = 1;
+
+  function ajustar() {
+    const r = cv.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = r.width; H = r.height;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  ajustar();
+
+  // Paquetes de datos: unos se van al horizonte y otros vienen hacia nosotros.
+  const COLORES = ["#fbbf24", "#22d3ee", "#34d399", "#a78bfa", "#f472b6"];
+  const paquetes = [];
+  for (let i = 0; i < 22; i++) {
+    const va = i % 2 === 0;
+    paquetes.push({
+      u: Math.random() * 1.7 - 0.85,
+      z: 1.4 + Math.random() * (Z_MAX - 2.5),
+      vz: (va ? 1 : -1) * (2.2 + Math.random() * 2.4),
+      color: COLORES[i % COLORES.length],
+      r: 4.5 + Math.random() * 3,
+    });
+  }
+
+  let anterior = 0;
+  function dibujar(ts) {
+    if (!cv.isConnected) return;
+    const r = cv.getBoundingClientRect();
+    if (Math.abs(r.width - W) > 1 || Math.abs(r.height - H) > 1) ajustar();
+    const dt = anterior ? Math.min(0.05, (ts - anterior) / 1000) : 0.016;
+    anterior = ts;
+
+    const cx = W / 2;
+    const altoPista = H - Y_H;
+    const medioAncho = (y) => Math.max(0, (y - Y_H) / altoPista) * MAX_HALF * W;
+    const yDe = (z) => Y_H + altoPista / z;
+
+    ctx.clearRect(0, 0, W, H);
+
+    // Halo del horizonte
+    const halo = ctx.createRadialGradient(cx, Y_H, 0, cx, Y_H, Math.max(60, W * 0.22));
+    halo.addColorStop(0, "rgba(34,211,238,.22)");
+    halo.addColorStop(1, "rgba(34,211,238,0)");
+    ctx.fillStyle = halo;
+    ctx.fillRect(0, 0, W, Y_H + 24);
+    const hg = ctx.createLinearGradient(0, 0, W, 0);
+    hg.addColorStop(0, "rgba(34,211,238,0)");
+    hg.addColorStop(0.5, "rgba(34,211,238,.75)");
+    hg.addColorStop(1, "rgba(34,211,238,0)");
+    ctx.fillStyle = hg;
+    ctx.fillRect(0, Y_H - 1, W, 2);
+
+    // Asfalto: trapecio que se abre hacia nosotros
+    const anchoFondo = medioAncho(H);
+    ctx.beginPath();
+    ctx.moveTo(cx, Y_H);
+    ctx.lineTo(cx - anchoFondo, H);
+    ctx.lineTo(cx + anchoFondo, H);
+    ctx.closePath();
+    const rg = ctx.createLinearGradient(0, Y_H, 0, H);
+    rg.addColorStop(0, "rgba(30,41,59,.15)");
+    rg.addColorStop(0.25, "rgba(30,41,59,.75)");
+    rg.addColorStop(1, "#1e293b");
+    ctx.fillStyle = rg;
+    ctx.fill();
+
+    // Bordes luminosos
+    ctx.save();
+    ctx.strokeStyle = "#fbbf24";
+    ctx.lineWidth = 2.5;
+    ctx.shadowColor = "#fbbf24";
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.moveTo(cx, Y_H); ctx.lineTo(cx - anchoFondo, H);
+    ctx.moveTo(cx, Y_H); ctx.lineTo(cx + anchoFondo, H);
+    ctx.stroke();
+    ctx.restore();
+
+    // Línea central discontinua: se acerca hacia nosotros
+    const periodo = 1.7, largo = 0.85, velocidad = 5.5;
+    const fase = ((ts / 1000) * velocidad) % periodo;
+    ctx.save();
+    ctx.fillStyle = "#fde68a";
+    ctx.shadowColor = "#fbbf24";
+    ctx.shadowBlur = 6;
+    for (let k = 0; k < 22; k++) {
+      const zA = 1 + k * periodo - fase;
+      const zB = zA + largo;
+      if (zB <= 1 || zA >= Z_MAX) continue;
+      const z0 = Math.max(1.0001, zA), z1 = Math.min(Z_MAX, zB);
+      const yA = yDe(z0), yB = yDe(z1);
+      const wA = (0.016 * W) / z0, wB = (0.016 * W) / z1;
+      ctx.globalAlpha = Math.max(0.08, 1 - (z1 - 1) / (Z_MAX - 1));
+      ctx.beginPath();
+      ctx.moveTo(cx - wA, yA); ctx.lineTo(cx + wA, yA);
+      ctx.lineTo(cx + wB, yB); ctx.lineTo(cx - wB, yB);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+
+    // Paquetes de datos yendo y viniendo
+    for (const p of paquetes) {
+      p.z += p.vz * dt;
+      if (p.z > Z_MAX) p.z = 1.05;
+      if (p.z < 1.05) p.z = Z_MAX;
+      const y = yDe(p.z);
+      const x = cx + p.u * medioAncho(y);
+      const rad = Math.max(1, p.r / p.z);
+      ctx.save();
+      ctx.globalAlpha = Math.max(0.15, Math.min(1, 1.25 - p.z / Z_MAX));
+      ctx.shadowColor = p.color;
+      ctx.shadowBlur = 14;
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "rgba(255,255,255,.85)";
+      ctx.beginPath(); ctx.arc(x, y, rad * 0.42, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    animCarretera = requestAnimationFrame(dibujar);
+  }
+  animCarretera = requestAnimationFrame(dibujar);
+}
+
 function escenaCarretera() {
   escena = "carretera"; marcarPaso(3);
   document.body.classList.add("universo");
-  $("carretera").style.display = "flex";
+  iniciarCarretera();
+  if (red && red.setSize) red.setSize();
 
   const ancho = $("grafo").clientWidth || 800;
   const alto = $("grafo").clientHeight || 600;
@@ -1500,7 +1636,7 @@ function escenaCarretera() {
     document.body.appendChild(div);
   }, 1200);
 
-  setTimeout(() => { if (red) { red.redraw(); red.fit({ animation:{ duration:800 } }); } }, 600);
+  setTimeout(() => { if (red) { if (red.setSize) red.setSize(); red.redraw(); red.fit({ animation:{ duration:800 } }); } }, 600);
 }
 
 function reiniciar() {
@@ -1513,7 +1649,7 @@ function reiniciar() {
   siloIdx = 0; campoIdx = 0; aciertos = 0; yaFallo = false;
   total = SILOS.reduce((n, s) => n + s.campos.length, 0);
   $("aciertos").textContent = "0"; $("totales").textContent = total;
-  $("carretera").style.display = "none";
+  detenerCarretera();
   dibujarGrafo();
   escenaIntro();
 }
