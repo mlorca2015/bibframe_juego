@@ -268,6 +268,10 @@
     content: ""; position: absolute; left: -12px; top: 22px; width: 0; height: 0;
     border: 7px solid transparent; border-right-color: #14110d; border-left: 0;
   }
+  .dialogo-burbuja.dialogo-respuesta::before {
+    left: auto; right: -12px; border-right: 0;
+    border-left: 7px solid #14110d;
+  }
   .final-puntaje { font-size: 42px; font-weight: 800; color: #fbbf24; text-align: center; text-shadow: 0 0 20px rgba(251,191,36,.5); }
   .leyenda { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
   .chip { font-size: 12px; padding: 4px 10px; border-radius: 14px; color: #fff; font-weight: 700; }
@@ -1024,24 +1028,30 @@ function subirAlCielo() {
 function escenaDespedida() {
   escena = "despedida"; marcarPaso(0);
   const html = `
-    <h2>Hola, soy MARC</h2>
+    <h2>BIBFRAME saluda a MARC</h2>
     <div class="dialogo-marc">
-      <div class="dialogo-avatar">MARC</div>
+      <div class="dialogo-avatar" style="background:#0f766e;color:#ecfeff;font-size:9px;letter-spacing:0">BIBFRAME</div>
       <div class="dialogo-burbuja">
         <p class="texto" style="margin:0 0 8px">
-          ¡Hola! Soy <b>MARC</b>. Llevo décadas acompañando a las bibliotecas: puse orden en tus libros, periódicos, revistas y anales con campos, indicadores y subcampos.
+          ¡Hola, <b>MARC</b>! Soy <b>BIBFRAME</b>. Admiro cómo ordenaste durante décadas los libros, periódicos, revistas y anales en campos, indicadores y subcampos.
         </p>
         <p class="texto" style="margin:0">
-          No vengo a despedirme: vengo a invitarte a <b>seguir caminando juntos</b>. Cada autor, cada materia y cada edición que guardé pueden convertirse en <b>entidad</b> y salir a la web de datos.
+          No vengo a reemplazarte: vengo a invitarte a <b>seguir caminando juntos</b>. Todo lo que guardaste puede convertirse en <b>entidades enlazadas</b> y salir a la web de datos. ¿Me acompañas?
         </p>
       </div>
     </div>
+    <div class="dialogo-marc" style="justify-content:flex-end;align-items:center">
+      <div class="dialogo-burbuja dialogo-respuesta" style="flex:0 1 auto">
+        <p class="texto" style="margin:0"><b>MARC:</b> ¡Claro que sí! Vamos juntos. 🤝</p>
+      </div>
+      <div class="dialogo-avatar" style="flex-basis:54px;width:54px;height:54px;background:#1e293b;color:#fbbf24">MARC</div>
+    </div>
     <p class="texto" style="text-align:center">
-      Dame la mano: te acompaño al <b>universo de BIBFRAME</b>. 🌐
+      Así tus registros salen de los silos y entran al <b>universo de BIBFRAME</b>. 🌐
     </p>
     <div class="leyenda" style="justify-content:center">
-      <span class="chip" style="background:#334155">🤝 MARC</span>
-      <span class="chip" style="background:#fbbf24">🌐 Universo de datos</span>
+      <span class="chip" style="background:#0f766e">🤝 BIBFRAME</span>
+      <span class="chip" style="background:#334155">📚 MARC</span>
     </div>
     <br>
     <button class="btn grande" onclick="escenaNintendo()">Caminemos juntos →</button>`;
