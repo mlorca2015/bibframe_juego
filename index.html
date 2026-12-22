@@ -71,6 +71,17 @@
     display: flex; flex-direction: column; gap: 14px;
   }
   #panel > * { flex-shrink: 0; }
+  /* Aviso para bajar a ver las entidades cuando el panel tiene scroll */
+  .aviso-scroll {
+    margin-top: 8px; text-align: center; font-size: 12.5px; font-weight: 700;
+    color: #fbbf24; background: rgba(251,191,36,.10); border: 1px dashed rgba(251,191,36,.45);
+    border-radius: 8px; padding: 6px 8px;
+    animation: latidoAviso 1.6s ease-in-out infinite;
+  }
+  @keyframes latidoAviso {
+    0%,100% { transform: translateY(0); opacity: .82; }
+    50% { transform: translateY(3px); opacity: 1; }
+  }
   #zona { flex: 1; position: relative; min-width: 0; }
   #grafo { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
 
@@ -1202,6 +1213,7 @@ function pintarCampo() {
       <div class="titulo-panel">Entidades</div>
       <div class="progreso">Campo variable <b>${campoIdx + 1}</b> de <b>${silo.campos.length}</b></div>
       <p class="texto">Convierte cada <b>campo variable</b> resaltado en su entidad.</p>
+      <div id="aviso-scroll" class="aviso-scroll" style="display:none">⬇ Desplázate hacia abajo para ver las entidades</div>
     </div>
     ${bloqueMarc(silo, campoIdx)}
     <div class="titulo-sec" style="text-align:center;margin-bottom:6px">Entidades generadas</div>
@@ -1212,6 +1224,18 @@ function pintarCampo() {
       <button class="btn-saltar" onclick="saltarRegistro()">Saltar este registro →</button>
     </div>`;
   $("panel").scrollTop = 0;
+  $("panel").onscroll = actualizarAvisoScroll;
+  requestAnimationFrame(actualizarAvisoScroll);
+  setTimeout(actualizarAvisoScroll, 80);
+}
+
+function actualizarAvisoScroll() {
+  const panel = $("panel");
+  const aviso = $("aviso-scroll");
+  if (!panel || !aviso) return;
+  const hayMas = panel.scrollHeight > panel.clientHeight + 12;
+  const alFinal = panel.scrollTop + panel.clientHeight >= panel.scrollHeight - 24;
+  aviso.style.display = (hayMas && !alFinal) ? "" : "none";
 }
 
 function saltarRegistro() {
@@ -1720,6 +1744,7 @@ function iniciar() {
 
 window.addEventListener("resize", () => {
   if (red && escena === "carretera") red.fit();
+  actualizarAvisoScroll();
 });
 
 iniciarEstrellas();
