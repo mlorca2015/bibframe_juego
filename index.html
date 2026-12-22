@@ -174,18 +174,83 @@
   }
   @keyframes viaje { from { left: -10px; opacity: 0; } 10% { opacity: 1; } 90% { opacity: 1; } to { left: 100%; opacity: 0; } }
 
-  /* Overlay de escena (intro / final) */
+  /* Overlay de escena: un libro abierto, estilo cómic */
   #overlay {
-    position: fixed; inset: 0; background: rgba(2,6,23,.82); z-index: 20;
-    display: flex; align-items: center; justify-content: center; padding: 24px;
+    position: fixed; inset: 0; z-index: 20; padding: 24px;
+    background: radial-gradient(circle at 50% 0%, rgba(30,41,59,.86), rgba(2,6,23,.95));
+    display: flex; align-items: center; justify-content: center;
   }
   #overlay .caja {
-    background: #0f172a; border: 1px solid var(--borde); border-radius: 16px; max-width: 640px; width: 100%;
-    padding: 28px 32px; box-shadow: 0 20px 60px rgba(0,0,0,.6);
-    max-height: 92vh; overflow-y: auto;
+    position: relative; display: flex; width: 100%; max-width: 700px; max-height: 92vh;
+    background: #f7f1e1; border: 3px solid #14110d; border-radius: 6px;
+    box-shadow: 8px 8px 0 #cdbf9e, 14px 14px 0 #b9a883, 0 30px 70px rgba(0,0,0,.75);
   }
-  #overlay h2 { margin: 0 0 12px; font-size: 24px; color: #fff; }
-  #overlay .texto { margin-bottom: 18px; }
+  /* Lomo del libro */
+  .libro-lomo {
+    flex: 0 0 26px; display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(90deg, #2a1a12, #5a3722 45%, #2a1a12);
+    border-right: 3px solid #14110d; border-radius: 3px 0 0 3px;
+    box-shadow: inset -4px 0 10px rgba(0,0,0,.45);
+  }
+  .libro-lomo span {
+    writing-mode: vertical-rl; transform: rotate(180deg);
+    font-size: 9px; font-weight: 800; letter-spacing: 3px; text-transform: uppercase;
+    color: #e8d7b0; white-space: nowrap;
+  }
+  /* La hoja: papel con trama de medio tono */
+  .libro-hoja {
+    position: relative; flex: 1; min-width: 0; min-height: 0; overflow-y: auto;
+    padding: 30px 34px 34px; color: #241c14; border-radius: 0 3px 3px 0;
+    background-color: #f7f1e1;
+    background-image:
+      radial-gradient(rgba(120,100,70,.10) 1px, transparent 1px),
+      radial-gradient(rgba(120,100,70,.07) 1px, transparent 1px);
+    background-size: 13px 13px, 21px 21px;
+    background-position: 0 0, 7px 10px;
+  }
+  /* Cinta marcapáginas */
+  #overlay .caja::after {
+    content: ""; position: absolute; top: -4px; right: 34px; width: 24px; height: 54px;
+    background: linear-gradient(180deg, #ef4444, #b91c1c);
+    border: 2px solid #14110d; border-top: none; z-index: 3;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
+  }
+  /* Tinta sobre el papel */
+  #overlay h2 {
+    display: inline-block; margin: 0 0 18px; padding: 3px 14px;
+    font-size: 21px; font-weight: 900; text-transform: uppercase; letter-spacing: .4px;
+    color: #14110d; background: #fde68a; border: 3px solid #14110d;
+    box-shadow: 5px 5px 0 #14110d; transform: rotate(-1deg);
+  }
+  #overlay .portada-titulo {
+    background: none; color: #14110d; -webkit-text-fill-color: #14110d;
+    animation: none; text-shadow: 4px 4px 0 #fbbf24; letter-spacing: 0;
+  }
+  #overlay .texto { color: #3b2f24; margin-bottom: 18px; }
+  #overlay .texto b { color: #14110d; }
+  #overlay .titulo-sec { color: #a16207; }
+  #overlay .intro-sub { color: #6b5b45; }
+  #overlay .portada-sub { color: #6b5b45; }
+  #overlay .portada-desc { color: #3b2f24; }
+  #overlay .material .mnom { color: #14110d; }
+  #overlay .material .mepoca { color: #6b5b45; }
+  #overlay .nintendo-titulo { color: #b45309; text-shadow: 0 0 18px rgba(251,191,36,.45); }
+  #overlay .nintendo-sub { color: #3b2f24; }
+  #overlay .nintendo-start { color: #14110d; }
+  #overlay .final-puntaje { color: #b45309; text-shadow: 0 2px 0 #fde68a; }
+  #overlay .libro-titulo { color: #a16207; }
+  #overlay .progreso { color: #6b5b45; }
+  /* Viñetas y botones de cómic */
+  #overlay .chip { border: 2px solid #14110d; }
+  #overlay .entidad-ficha { border: 3px solid #14110d; box-shadow: 5px 5px 0 #14110d; background: #111827; }
+  #overlay .recuadro { box-shadow: 3px 3px 0 rgba(20,17,13,.35); }
+  #overlay .marc { border: 3px solid #14110d; box-shadow: 5px 5px 0 rgba(20,17,13,.45); }
+  #overlay .btn {
+    border: 3px solid #14110d; border-radius: 8px; font-weight: 800;
+    box-shadow: 4px 4px 0 #14110d; transition: transform .08s, box-shadow .08s;
+  }
+  #overlay .btn:hover { transform: translate(-1px,-1px); box-shadow: 6px 6px 0 #14110d; }
+  #overlay .btn:active { transform: translate(3px,3px); box-shadow: 1px 1px 0 #14110d; }
   .final-puntaje { font-size: 42px; font-weight: 800; color: #fbbf24; text-align: center; text-shadow: 0 0 20px rgba(251,191,36,.5); }
   .leyenda { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
   .chip { font-size: 12px; padding: 4px 10px; border-radius: 14px; color: #fff; font-weight: 700; }
@@ -399,7 +464,13 @@
     .btn-entidad { flex: 1 1 45%; }
     .entidad-ficha { flex: 1 1 100%; min-width: 0; }
     #resumen-flotante, #info-nodo { max-width: none; left: 10px; right: 10px; bottom: 10px; }
-    #overlay .caja { padding: 18px 16px; }
+    #overlay { padding: 10px; }
+    #overlay .caja { max-height: 94vh; box-shadow: 5px 5px 0 #cdbf9e, 9px 9px 0 #b9a883, 0 20px 40px rgba(0,0,0,.7); }
+    .libro-lomo { flex-basis: 16px; }
+    .libro-lomo span { font-size: 7px; letter-spacing: 2px; }
+    .libro-hoja { padding: 18px 16px 22px; }
+    #overlay h2 { font-size: 17px; padding: 3px 10px; box-shadow: 4px 4px 0 #14110d; }
+    #overlay .caja::after { right: 14px; width: 18px; height: 40px; }
     .linea-desarrollo { flex-wrap: wrap; justify-content: center; gap: 10px 18px; }
     .linea-desarrollo::before { display: none; }
     .material { flex: 0 0 auto; }
@@ -790,7 +861,9 @@ function marcarPaso(n) {
    Escenas
    ========================================================================= */
 function mostrarOverlay(html) {
-  $("overlay-caja").innerHTML = html;
+  $("overlay-caja").innerHTML =
+    `<div class="libro-lomo"><span>MARC → BIBFRAME</span></div>` +
+    `<div class="libro-hoja">${html}</div>`;
   $("overlay").style.display = "flex";
 }
 function ocultarOverlay() { $("overlay").style.display = "none"; }
